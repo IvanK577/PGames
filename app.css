@@ -1,0 +1,145 @@
+/* Одна картина и одна полоса. Цвета приходят от рассвета: --air чернила на небе и тумане, --cool и --warm на полосе в тени и на свету. */
+@font-face { font-family: Onest; src: url(fonts/onest-cyrillic-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: Onest; src: url(fonts/onest-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root { --u: clamp(.86px, min(100vw / 1240, 100vh / 800), 1.72px); --sill: calc(var(--u) * 112); --head: max(52px, calc(var(--u) * 48)); --cool: #f7f2ea; --warm: #1a1009; --rail: cubic-bezier(.62, .02, .12, 1); --line: 1.9; font: 500 16px/1.35 Onest, 'Segoe UI', sans-serif; }
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { background: #44597b; color: #fff; user-select: none; cursor: default; }
+button, input { font: inherit; color: inherit; background: none; border: 0; outline: 0; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+svg { display: block; width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: var(--line); stroke-linecap: round; stroke-linejoin: round; }
+i { display: block; font-style: normal; }
+ul { list-style: none; }
+
+#view { position: fixed; inset: 0; width: 100%; height: 100%; transition: opacity .5s; }
+#air { position: fixed; inset: 0 0 var(--sill); }
+.dim #view { opacity: 0; }
+/* Первый кадр: та же картина не в фокусе и слова на полосе. Код приходит следом и наводит резкость. */
+#far { position: fixed; inset: -24px -24px calc(var(--sill) - 24px); background: #44597b center / 100% 100%; filter: blur(16px); }
+#first { position: absolute; inset: 0; display: flex; align-items: center; gap: calc(var(--u) * 34); padding: calc(var(--u) * 9) calc(var(--u) * 96) 0 calc(var(--u) * 40); color: var(--cool); white-space: nowrap; background: linear-gradient(#5f7392 0 calc(var(--u) * 9), #2c3a53 0, #253147); }
+#first .n { display: flex; align-items: center; font-size: calc(var(--u) * 36); font-weight: 600; letter-spacing: -.026em; line-height: 1; transform: translateY(calc(var(--u) * -13)); } #first .n svg { font-size: max(20px, calc(var(--u) * 20)); margin-left: calc(var(--u) * 18); opacity: .75; }
+#first .f { position: absolute; left: calc(var(--u) * 40); top: calc(var(--u) * 84); transform: translateY(-50%); font-size: max(15px, calc(var(--u) * 16)); font-weight: 450; }
+#first .a { margin: 0 calc(var(--u) * 9) 0 auto; display: flex; align-items: center; gap: calc(var(--u) * 13); font-size: calc(var(--u) * 30); font-weight: 600; letter-spacing: -.024em; } #first .a svg { font-size: calc(var(--u) * 29); stroke-width: 2.3; }
+#first .o { display: flex; gap: calc(var(--u) * 34); font-size: max(16.5px, calc(var(--u) * 19)); font-weight: 600; letter-spacing: -.026em; } #first .o b { font-weight: inherit; }
+#first .s { position: absolute; right: calc(var(--u) * 32.5); font-size: calc(var(--u) * 23); }
+/* Нет видеокарты: картина остаётся не в фокусе, под листом светлеет до бумаги */
+.flat #far { transition: opacity .35s; } .flat.sheeted #far { opacity: .14; }
+/* пока небо не нарисовано, полоса держит свои цвета сама */
+.dim .layer.cool { background: linear-gradient(#5f7392 0 calc(var(--u) * 9), #2c3a53 0, #253147); } .dim .layer.warm { background: linear-gradient(color-mix(in srgb, var(--lit, #f5a73b) 78%, #fff0c8) 0 calc(var(--u) * 9), var(--lit, #f5a73b) 0); }
+
+/* Подложка под указателем и рамка выбора: один косой лоскут, наклон 15°, как у края света на полосе ------------------------------ */
+.pad { position: relative; isolation: isolate; }
+.pad::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-15deg); border-radius: 3px; background: currentColor; opacity: 0; transition: opacity .16s; }
+@media (hover: hover) { .pad:not(:disabled):hover::before { opacity: .12; } }
+.pad.hot::before { opacity: .12; }
+.pad:not(:disabled):active::before, .pad.down::before { opacity: .2; transition-duration: .04s; }
+.pad:focus-visible::before, .pad.ring::before { opacity: 1; background: none; box-shadow: inset 0 0 0 2px currentColor; }
+
+/* Верх окна ----------------------------------------------------------------------------------------------------------------------- */
+#top { position: fixed; inset: 0 0 auto; height: var(--head); display: flex; align-items: center; padding: 0 6px 0 calc(var(--u) * 40); color: var(--air, #fff); font-size: max(15px, calc(var(--u) * 15)); transition: color .4s, opacity .4s; }
+#brand { font-weight: 600; letter-spacing: -.01em; }
+.gap { flex: 1; align-self: stretch; }
+.quiet { display: flex; align-items: center; gap: .6em; height: 40px; padding: 0 14px; font-size: inherit; }
+.quiet svg { font-size: 1.2em; }
+#win { display: flex; margin-left: 8px; }
+#win button { width: max(44px, calc(var(--u) * 44)); height: max(40px, calc(var(--u) * 38)); display: grid; place-items: center; }
+#win svg { font-size: 1.14em; } #win button:nth-child(2) svg { font-size: .95em; stroke-width: 2.2; }
+@media (hover: hover) { #win button:last-child:hover { color: #fff; } #win button:last-child:hover::before { background: #d8432a; opacity: 1; } }
+
+/* Полоса ---------------------------------------------------------------------------------------------------------------------------- */
+#sill { position: fixed; inset: auto 0 0; height: var(--sill); transition: opacity .4s; }
+.layer { position: absolute; inset: 0; overflow: hidden; }
+.layer.cool { color: var(--cool); }
+.layer.warm { color: var(--warm); }
+.layer.hands { opacity: 0; z-index: 1; }
+.layer.cool, .layer.warm { pointer-events: none; }
+.name { position: absolute; left: 0; top: 0; height: 48px; margin-top: -24px; display: flex; align-items: center; font-size: calc(var(--u) * 36); font-weight: 600; letter-spacing: -.026em; line-height: 1; white-space: pre; transform-origin: 0 50%; pointer-events: none; }
+.name .pre { display: flex; justify-content: flex-end; clip-path: inset(-30px 0); }
+.name .cap { position: relative; } .name .cap b { font-weight: inherit; display: block; } .name .cap b + b { position: absolute; left: 0; top: 0; }
+.pick { position: absolute; top: calc(var(--u) * 32); bottom: calc(var(--u) * 23); left: 0; }
+.in { position: absolute; top: 0; bottom: 0; left: 0; }
+.facts { position: absolute; left: 0; top: calc(var(--u) * 84); height: 26px; margin-top: -13px; display: flex; align-items: center; gap: calc(var(--u) * 18); font-size: max(15px, calc(var(--u) * 16)); font-weight: 450; white-space: nowrap; font-feature-settings: 'tnum'; }
+/* тёмное на светлом кажется тоньше белого на тёмном: у края света буквы должны быть одной толщины */
+.layer.warm .facts, .layer.warm .also { -webkit-text-stroke: .3px currentColor; }
+.facts .bad { display: flex; align-items: center; gap: .5em; font-weight: 600; } .facts .bad svg { font-size: 1.15em; stroke-width: 2.2; }
+.facts b { font-weight: 650; min-width: 2.75em; } .facts .num { min-width: 4.7em; } .facts .num + .num { min-width: 7em; }
+.facts button, .facts u { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); padding: 8px 0; font-weight: 500; }
+.facts button:hover, .facts button:focus-visible { text-decoration-color: currentColor; } .facts button:focus-visible { text-decoration-thickness: 2px; }
+.acts { position: absolute; right: 0; top: calc(var(--u) * 9); bottom: 0; display: flex; align-items: stretch; }
+.main, .also { --p: calc(var(--u) * 14); display: flex; align-items: center; gap: calc(var(--u) * 13); padding: 0 var(--p); font-size: calc(var(--u) * 30); font-weight: 600; letter-spacing: -.024em; white-space: nowrap; }
+.main { margin-right: calc(var(--p) * -1); }
+.main::before, .also::before { inset: calc(var(--u) * 22) 0 calc(var(--u) * 22); }
+.main svg, .also svg { font-size: calc(var(--u) * 29); stroke-width: 2.3; overflow: visible; }
+.also { font-size: calc(var(--u) * 22); font-weight: 500; margin-right: calc(var(--u) * 14); }
+.icon { transition: transform .2s var(--rail); }
+.main.hot .icon, .also.hot .icon, .stop.hot svg, .gear.hot svg { transform: scale(1.1); }
+.main.down .icon, .also.down .icon, .stop.down svg { transform: scale(.88); transition-duration: .05s; }
+.main.hot::before, .also.hot::before { opacity: 0; } .main.down::before, .also.down::before { opacity: .1; } .main.ring::before, .also.ring::before { opacity: 1; }
+.roll { display: grid; overflow: hidden; transition: width .3s var(--rail); padding: .14em 0 .2em; margin: -.14em 0 -.2em; }
+.roll > * { grid-area: 1 / 1; width: max-content; }
+.stop { width: 0; overflow: visible; opacity: 0; visibility: hidden; display: grid; place-items: center; transition: width .3s var(--rail), opacity .2s, visibility 0s .3s; }
+.stop.on { width: calc(var(--u) * 48); opacity: 1; visibility: visible; margin-right: calc(var(--u) * -14); margin-left: calc(var(--u) * 14); transition: width .3s var(--rail), opacity .2s .12s, visibility 0s; }
+.stop::before, .gear::before, .more::before { inset: 0; margin: auto; height: 44px; } .stop svg { font-size: calc(var(--u) * 26); transition: transform .2s var(--rail); }
+/* Подсказка: слово под значком, без рамки */
+.tip { position: absolute; left: 50%; top: calc(50% + var(--u) * 26); transform: translate(-50%, -3px); font-size: max(14px, calc(var(--u) * 14)); font-weight: 500; line-height: 1; white-space: nowrap; opacity: 0; transition: opacity .12s, transform .2s var(--rail); pointer-events: none; }
+.hot > .tip, .ring > .tip { opacity: 1; transform: translate(-50%, 0); transition-delay: .18s; }
+.more { position: absolute; top: 0; left: 0; width: 40px; height: 40px; margin-top: -20px; display: grid; place-items: center; }
+.more svg { font-size: max(20px, calc(var(--u) * 20)); transition: transform .34s var(--rail); opacity: .75; } .more.hot svg, .more.ring svg { opacity: 1; }
+.more.on svg { transform: rotate(180deg); }
+.gear { position: absolute; right: calc(var(--u) * 20); top: calc(var(--u) * 9); bottom: 0; width: calc(var(--u) * 48); display: grid; place-items: center; }
+.gear svg { font-size: calc(var(--u) * 23); overflow: visible; transition: transform .2s var(--rail); } .gear .tip { left: auto; right: 0; transform: translate(0, -3px); } .gear.hot > .tip, .gear.ring > .tip { transform: none; }
+.gear svg > * { transition: transform .34s var(--rail); }
+.gear.on svg > :nth-child(3) { transform: translateX(-10px); } .gear.on svg > :nth-child(4) { transform: translateX(10px); } .gear.on svg > :nth-child(1) { transform: translateX(5px); } .gear.on svg > :nth-child(2) { transform: translateX(-5px); }
+
+/* Слова на тумане ----------------------------------------------------------------------------------------------------------------------- */
+#sheets { position: fixed; inset: 0 0 var(--sill); color: var(--air, #fff); pointer-events: none; transition: color .4s; }
+.sheet { position: absolute; inset: calc(var(--head) + 44px) calc(var(--u) * 40) calc(var(--u) * 24); display: flex; flex-direction: column; justify-content: center; opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+.sheet.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .3s .14s, visibility 0s; }
+.sheet.now, .sheet.now * { transition: none !important; }
+.sheet .col > *, .sheet .set, .sheet > .tool { transform: translateY(14px); transition: transform .42s var(--rail); }
+.sheet.on .col > *, .sheet.on .set, .sheet.on > .tool { transform: none; transition-delay: calc(var(--i, 0) * 28ms + 60ms); }
+h2 { font-size: calc(var(--u) * 40); font-weight: 600; letter-spacing: -.028em; line-height: 1.1; }
+.soft { font-size: max(15px, calc(var(--u) * 16)); font-weight: 450; color: color-mix(in srgb, currentColor 80%, transparent); }
+.col { max-width: calc(var(--u) * 760); }
+#newswhen { margin-top: calc(var(--u) * 8); }
+#notes { margin: calc(var(--u) * 28) 0 0; display: grid; gap: calc(var(--u) * 10); font-size: calc(var(--u) * 23); font-weight: 450; letter-spacing: -.012em; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px calc(var(--u) * 12); margin: calc(var(--u) * 38) 0 0 -14px; min-height: 46px; }
+.tool { display: inline-flex; align-items: center; gap: .65em; height: 46px; padding: 0 14px; font-size: max(16px, calc(var(--u) * 17)); white-space: nowrap; align-self: flex-start; }
+.tool svg { font-size: 1.24em; }
+.tool:disabled { opacity: .5; }
+.ask { font-size: calc(var(--u) * 20); font-weight: 600; margin: 0 calc(var(--u) * 14) 0 14px; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 32) calc(var(--u) * 48); }
+.wide { grid-column: 1 / -1; }
+.set { display: grid; gap: calc(var(--u) * 7); justify-items: start; }
+#renew { margin: calc(var(--u) * 28) 0 0 -14px; }
+/* Выбор: выбранное слово плотное и тёмное, под ним черта, она и переезжает */
+.choice { position: relative; display: flex; flex-wrap: wrap; column-gap: calc(var(--u) * 30); font-size: max(17px, calc(var(--u) * 21)); letter-spacing: -.012em; }
+.choice button { height: 42px; display: flex; align-items: center; gap: .55em; white-space: nowrap; font-weight: 450; }
+.choice button > * { transition: color .22s, font-weight .22s; color: color-mix(in srgb, currentColor 72%, transparent); }
+.choice .t { display: grid; } .choice .t::after { content: attr(data-t); height: 0; visibility: hidden; overflow: hidden; font-weight: 650; }
+.choice small { font-size: max(15px, .74em); letter-spacing: 0; }
+@media (hover: hover) { .choice button:hover > * { color: currentColor; } }
+.choice [aria-pressed=true] > * { color: currentColor; } .choice [aria-pressed=true] .t { font-weight: 650; }
+.choice .mark { position: absolute; left: 0; top: 0; height: 2px; width: 0; background: currentColor; pointer-events: none; transition: transform .38s var(--rail), width .38s var(--rail); }
+.choice button { position: relative; } .choice button:focus-visible::before { content: ''; position: absolute; inset: 0 -11px; transform: skewX(-15deg); border-radius: 3px; box-shadow: inset 0 0 0 2px currentColor; }
+
+.field { display: flex; align-items: center; margin-top: calc(var(--u) * 22); width: min(580px, 100%); height: 66px; padding: 0 10px 0 24px; position: relative; isolation: isolate; }
+.field::before { content: ''; position: absolute; inset: 0 9px; z-index: -1; transform: skewX(-15deg); border-radius: 3px; background: currentColor; opacity: .13; transition: opacity .2s; }
+.field:focus-within::before { opacity: .2; }
+.field input { flex: 1; min-width: 0; height: 100%; font-size: 25px; font-weight: 500; letter-spacing: -.015em; user-select: text; cursor: text; }
+.go { width: 64px; height: 50px; display: grid; place-items: center; }
+.go.pad::before { opacity: 1; } .go svg { font-size: 24px; stroke-width: 2.3; color: var(--fog, #333); transition: transform .2s var(--rail); }
+@media (hover: hover) { .go.pad:not(:disabled):hover::before { opacity: 1; } .go:hover svg { transform: translateX(3px); } }
+.go.pad:focus-visible::before { background: currentColor; outline: 2px solid currentColor; outline-offset: 3px; } .go:disabled { opacity: .45; }
+#number { margin-top: calc(var(--u) * 16); }
+.told { min-height: 26px; margin-top: calc(var(--u) * 14); font-size: 17px; font-weight: 500; }
+#back { position: absolute; left: calc(var(--u) * 40 - 14px); top: calc(var(--head) + 2px); pointer-events: auto; font-size: max(15px, calc(var(--u) * 15)); }
+/* Имя улетает из поля на своё место вверху */
+.flies { position: fixed; left: 0; top: 0; z-index: 3; font-weight: 500; letter-spacing: -.015em; line-height: 1; white-space: pre; transform-origin: 0 0; pointer-events: none; }
+#partgames { margin-top: calc(var(--u) * 26); }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; } }

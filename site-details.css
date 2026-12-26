@@ -1,0 +1,100 @@
+/* Детали страницы: кнопка «Скачать», верхняя строка, проба предупреждения Windows, вопросы.
+   Всё находит себя по меткам: data-get, data-note, data-bar, data-try, data-asks. Без скриптов это обычные ссылки и слова.
+   Со страницы берёт --fog (цвет тумана под словами сейчас) и --air (чернила на небе), если они есть. Размер каждой части задаёт её font-size. */
+:root { --details: 1; --d-ink: #17202c; --d-paper: var(--fog, #ecebe6); --d-lit: #ffb342; --d-shade: #3a4c69; --d-side: max(20px, min(40px, 3.2vw)); --d-cool: #f7f2ea; --d-warm: #1a1009; --d-rail: cubic-bezier(.62, .02, .12, 1); --d-bar: clamp(64px, 4.5vw, 84px); }
+[data-get], [data-bar] a, [data-asks] summary, .d-try button, .d-next button { -webkit-tap-highlight-color: transparent; }
+
+/* Кнопка: косой лоскут штукатурки, на нём лежит солнце. Наклон 15°, как у края света на полосе. --------------------------------------------- */
+[data-get] { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 2.85em; padding: 0 1.55em; font-weight: 600; letter-spacing: -.018em; line-height: 1.34; white-space: nowrap; color: var(--d-warm); text-decoration: none; outline: 0; cursor: pointer; user-select: none; }
+[data-get]::before { content: ''; flex: none; width: 1.12em; height: 1.12em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3'/%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-get]::after, .d-side { background: linear-gradient(rgb(255 255 255 / .30) 0 .15em, rgb(60 25 0 / .10) 0, transparent .42em), url(img/details-plaster.webp) 38% 60% / 27em auto, var(--d-lit); background-blend-mode: normal, multiply; }
+[data-get]::after { content: ''; position: absolute; inset: 0 .4em; z-index: -1; border-radius: 4px; transform: skewX(-15deg); }
+[data-get=small] { min-width: 10.4em; min-height: 2.5em; padding: 0 1.3em; }
+
+/* Со скриптом поверх встают два слоя, в тени и на свету: буквы меняют цвет ровно на краю света */
+.d-on::before, .d-on::after { visibility: hidden; } .d-real { opacity: 0; }
+.d-plate { position: absolute; inset: 0 .4em; border-radius: 4px; overflow: hidden; transform: skewX(-15deg); transition: inset .2s var(--d-rail), filter .2s; }
+.d-side { position: absolute; inset: 0; } .d-side.cool { --d-lit: var(--d-shade); background-blend-mode: soft-light, multiply; color: var(--d-cool); } .d-side.warm { color: var(--d-warm); }
+.d-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .5em; transform: skewX(15deg); }
+.d-icon svg { display: block; width: 1.12em; height: 1.12em; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.d-glint { position: absolute; inset: 0; opacity: 0; transition: opacity .28s; background: radial-gradient(5.2em 3.4em at var(--x, 50%) var(--y, 50%), rgb(255 244 214 / .62), rgb(255 236 190 / 0)); }
+@media (hover: hover) { .d-on:hover .d-plate { inset: -1px calc(.4em - 3px); } .d-on:hover .d-glint { opacity: 1; } }
+.d-on.d-down .d-plate { inset: 1px calc(.4em + 1px); filter: brightness(.95); transition-duration: .05s; }
+.d-ring { position: absolute; inset: -5px calc(.4em - 5px); border-radius: 8px; transform: skewX(-15deg); opacity: 0; box-shadow: inset 0 0 0 2.5px var(--d-ink), inset 0 0 0 4px #fff; } [data-get]:focus-visible .d-ring { opacity: 1; }
+
+/* Барабан: слово уходит под край своей строки. Ширину ведёт код, она идёт вместе со словом. */
+.d-drum { position: relative; display: block; height: 1.34em; line-height: 1.34; clip-path: inset(0 -1em); white-space: nowrap; }
+.d-word { position: absolute; left: 0; top: 0; height: 100%; display: block; width: max-content; }
+
+/* Подпись у кнопки: до нажатия чем платишь, после что дальше */
+[data-note] { text-wrap: pretty; } .d-key { font-weight: 650; white-space: nowrap; }
+
+/* Верхняя строка: над картиной прозрачная, дальше стоит на тумане ----------------------------------------------------------------------------- */
+[data-bar] { position: fixed; inset: 0 0 auto; z-index: 30; display: flex; align-items: center; gap: 28px; height: var(--d-bar); padding: 0 var(--d-side); font-size: clamp(16px, 1.1vw, 20px); font-weight: 500; letter-spacing: -.008em; color: var(--air, #fff); transition: color .24s; }
+[data-bar]::before { content: ''; position: absolute; inset: 0 0 -18px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .24s; background: linear-gradient(var(--d-paper) calc(100% - 18px), color-mix(in srgb, var(--d-paper) 0%, transparent)); }
+[data-bar].d-far { color: var(--d-ink); } [data-bar].d-far::before { opacity: 1; }
+[data-bar] > a:first-child { margin-right: auto; font-size: 1.12em; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+[data-bar] nav { position: relative; display: flex; gap: 2px; margin: 0; } [data-bar] nav a { position: relative; display: flex; align-items: center; height: 2.75em; padding: 0 .82em; white-space: nowrap; }
+[data-bar] a:not([data-get]) { color: inherit; text-decoration: none; outline: 0; } 
+[data-bar] a:not([data-get]) { position: relative; isolation: isolate; } [data-bar] a:not([data-get])::before, .d-say button::before, .d-next button::before { content: ''; position: absolute; inset: 3px 2px; z-index: -1; transform: skewX(-15deg); border-radius: 3px; background: currentColor; opacity: 0; transition: opacity .16s; }
+[data-bar] > a:first-child::before { inset: -8px -14px; } .d-say button::before { inset: 3px -6px; }
+@media (hover: hover) { [data-bar] a:not([data-get]):hover::before, .d-say button:hover::before, .d-next button:hover::before { opacity: .1; } } [data-bar] a:not([data-get]):active::before, .d-say button:active::before { opacity: .18; }
+[data-bar] a:not([data-get]):focus-visible::before, .d-say button:focus-visible::before, .d-next button:focus-visible::before { opacity: 1; background: none; box-shadow: inset 0 0 0 2px currentColor; }
+.d-mark { position: absolute; left: 0; bottom: .42em; width: 100px; height: 2px; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+:where(main, body) :where(section, div)[id] { scroll-margin-top: calc(var(--d-bar) + 8px); }
+
+/* Нажали «Скачать» в самой строке: под ней раскрывается вторая, со следующим шагом */
+.d-next { position: absolute; left: 0; right: 0; top: 100%; z-index: -1; overflow: hidden; color: var(--d-ink); visibility: hidden; font-size: 1.05em; letter-spacing: -.01em; }
+.d-next > div { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 8px var(--d-side) 30px; background: linear-gradient(var(--d-paper) calc(100% - 20px), color-mix(in srgb, var(--d-paper) 0%, transparent)); } .d-next p { text-wrap: pretty; }
+.d-next button, .d-try button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; outline: 0; cursor: pointer; }
+.d-next button { position: relative; isolation: isolate; flex: none; width: 40px; height: 40px; margin-right: -10px; display: grid; place-items: center; }
+.d-next svg, .d-say svg { display: block; width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Проба: в проёме окно центра, перед ним висит льняная штора со словами Windows ------------------------------------------------------------------ */
+.d-try { container-type: inline-size; width: 100%; max-width: 940px; }
+.d-room { --e: calc(100cqw / 720); position: relative; aspect-ratio: 1240 / 800; border-radius: 8px; overflow: hidden; background: #2c3a53; isolation: isolate; box-shadow: 0 1px 2px rgb(19 26 42 / .22), 0 18px 44px -14px rgb(19 26 42 / .34); }
+.d-room img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.d-cloth { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: url(img/details-linen.webp) 100% 100% / 100% 100%; }
+.d-cloth::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgb(200 217 238 / .55); }
+/* Солнце за тканью стоит там же, где в окне центра. Штора едет вверх, солнце остаётся на месте и под конец показывается само. */
+.d-sun { position: absolute; inset: 0; isolation: isolate; mix-blend-mode: color-dodge; pointer-events: none; background: radial-gradient(circle calc(var(--e) * 560) at 84.7% 50.3%, rgb(249 209 136) 0.0%, rgb(246 205 132) 1.8%, rgb(242 199 125) 3.6%, rgb(236 190 115) 5.4%, rgb(227 178 103) 7.1%, rgb(214 161 88) 9.3%, rgb(197 141 73) 11.8%, rgb(176 120 58) 15.0%, rgb(158 102 46) 18.9%, rgb(141 87 38) 23.9%, rgb(123 73 31) 30.4%, rgb(100 56 23) 39.3%, rgb(74 39 15) 51.8%, rgb(43 21 8) 69.6%, rgb(0 0 0) 100.0%); }
+.d-weave { position: absolute; inset: 0 0 -102%; mix-blend-mode: multiply; background: url(img/details-weave.webp) 0 0 / calc(var(--e) * 320) auto; }
+.d-ink { position: absolute; inset: 0; padding: calc(var(--e) * 46) calc(var(--e) * 46) 0; font-size: calc(var(--e) * 23); font-weight: 600; letter-spacing: -.018em; line-height: 1.34; user-select: none; }
+.d-ink.cool { color: var(--d-cool); pointer-events: none; } .d-ink.warm { pointer-events: none; color: var(--d-warm); background: var(--d-lit) url(img/details-thread.webp) 0 0 / 300px auto; background-blend-mode: multiply; } .d-ink.hands { opacity: 0; z-index: 1; }
+.d-ink h4 { font-size: calc(var(--e) * 40); font-weight: 600; letter-spacing: -.032em; line-height: 1.14; margin: 0; }
+.d-ink .d-btn { position: relative; display: inline-flex; align-items: center; height: calc(var(--e) * 54); padding: 0 calc(var(--e) * 22); font: inherit; white-space: nowrap; }
+.d-ink .d-more { margin: calc(var(--e) * 22) 0 0 calc(var(--e) * -22); text-decoration: underline; text-decoration-thickness: max(1px, calc(var(--e) * 1.6)); text-underline-offset: .22em; }
+.d-end { position: absolute; right: calc(var(--e) * 24); bottom: calc(var(--e) * 36); display: flex; gap: calc(var(--e) * 6); }
+.d-ink .d-yes { width: calc(var(--e) * 336); padding: 0; justify-content: center; } .d-slot { width: calc(var(--e) * 292); }
+.d-try:not(.d-two) .d-yes { visibility: hidden; }
+.d-btn::before { content: ''; position: absolute; inset: 0; transform: skewX(-15deg); border-radius: 3px; background: currentColor; opacity: 0; transition: opacity .16s; } .d-no.hot::before { opacity: .12; } .d-no.down::before { opacity: .2; }
+.d-btn.ring::before { opacity: 1; background: none; inset: 5px; box-shadow: inset 0 0 0 2px currentColor; }
+.d-say { display: flex; align-items: center; gap: .9em; min-height: 44px; margin-top: 10px; font-size: max(17px, 1em); line-height: 1.4; }
+.d-say button { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: .5em; height: 44px; padding: 0 6px; font-weight: 600; white-space: nowrap; } .d-say [hidden] { display: none; }
+@container (max-width: 560px) {
+	.d-room { aspect-ratio: 10 / 9.4; } .d-ink { padding: 24px 24px 0; font-size: 18px; } .d-ink h4 { font-size: 25px; }
+	.d-ink .d-btn { height: 48px; padding: 0 14px; } .d-ink .d-more { margin: 14px 0 0 -14px; }
+	.d-end { right: 18px; bottom: 22px; flex-direction: column-reverse; align-items: flex-end; gap: 0; } .d-ink .d-yes { width: 262px; } .d-slot { width: 229px; }
+}
+
+/* Вопросы: на широком экране два столбца, каждый сам по себе; ответ выезжает из-под своей строки ------------------------------------------------------- */
+[data-asks] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25em), 1fr)); gap: 0 4em; align-items: start; } .d-col { display: grid; gap: .1em; }
+[data-asks] summary { position: relative; isolation: isolate; display: inline-flex; align-items: baseline; gap: .55em; padding: .5em 14px .5em; margin: 0 -14px; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; cursor: pointer; list-style: none; outline: 0; } [data-asks] summary::-webkit-details-marker { display: none; }
+[data-asks] summary::before { content: ''; position: absolute; inset: .12em 4px; z-index: -1; transform: skewX(-15deg); border-radius: 3px; background: currentColor; opacity: 0; transition: opacity .16s; }
+@media (hover: hover) { [data-asks] summary:hover::before { opacity: .07; } } [data-asks] summary:active::before { opacity: .12; } [data-asks] summary:focus-visible::before { opacity: 1; background: none; box-shadow: inset 0 0 0 2px currentColor; }
+[data-asks] summary::after { content: ''; flex: none; align-self: center; width: .82em; height: .82em; background: currentColor; transform: rotate(180deg); transition: transform .34s var(--d-rail); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-asks] details[open]:not(.d-shut) summary::after { transform: none; }
+.d-answer { overflow: hidden; } .d-answer > div { padding-bottom: .9em; }
+
+/* Планшет, телефон и узкое окно ----------------------------------------------------------------------------------------------------------------------------- */
+@media (max-width: 960px) { [data-bar] { gap: 14px; } [data-bar] nav a { padding: 0 9px; } }
+@media (max-width: 760px) {
+	[data-bar] { position: absolute; height: auto; flex-wrap: wrap; gap: 0; padding: 10px 20px 0; } [data-bar]::before { display: none; }
+	[data-bar] nav { order: 3; width: calc(100% + 20px); justify-content: space-between; margin: 2px -10px 0; font-size: min(16px, 4.1vw); } [data-bar] nav a { padding: 0 10px; }
+	[data-bar] [data-get=small] { margin-right: -.4em; } .d-away [data-bar] [data-get=small] { min-width: 0; }
+	.d-next { display: none; }
+}
+@media (max-width: 480px) { [data-get]:not([data-get=small]) { display: flex; padding: 0 1em; } }
+@media (prefers-reduced-motion: reduce) { .d-plate, .d-glint, .d-mark, [data-asks] summary::after, [data-bar], [data-bar]::before { transition: none; } }
+@media (forced-colors: active) { [data-get] { border: 2px solid; } .d-plate { display: none; } .d-on::before { visibility: visible; } .d-real { opacity: 1; } }
+@media print { [data-bar], .d-try { display: none; } }
