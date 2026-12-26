@@ -65,10 +65,10 @@ const UP = `${HEAD}
 in vec2 q; out vec4 o; uniform sampler2D T; uniform vec4 uPx; void main(){ vec2 u=vec2(q.x,1.-q.y),d=uPx.xy; vec3 c=texture(T,u).rgb*4.;
 	c+=(texture(T,u+vec2(d.x,0.)).rgb+texture(T,u-vec2(d.x,0.)).rgb+texture(T,u+vec2(0.,d.y)).rgb+texture(T,u-vec2(0.,d.y)).rgb)*2.;
 	c+=texture(T,u+d).rgb+texture(T,u-d).rgb+texture(T,u+vec2(d.x,-d.y)).rgb+texture(T,u+vec2(-d.x,d.y)).rgb; o=vec4(c/16.*uPx.z,1.); }`;
-// Не в фокусе: светлое расплывается кружками, как в объективе
+// Не в фокусе: светлое расплывается кружками, как в объективе. Второй короткий проход закрывает промежутки между пробами первого.
 const BLUR = `${HEAD}
 in vec2 q; out vec4 o; uniform sampler2D T; uniform vec4 uPx; void main(){ vec2 u=vec2(q.x,1.-q.y); vec3 s=vec3(0.); float w=0.,a=.3; mat2 r=mat2(-.7373688,.6754904,-.6754904,-.7373688); vec2 d=vec2(cos(a),sin(a));
-	for(int i=0;i<72;++i){ d=r*d; float k=sqrt((float(i)+.5)/72.); vec3 c=min(texture(T,u+d*k*uPx.xy).rgb,vec3(14.)); float g=.6+.4*smoothstep(.55,1.,k)+dot(c,vec3(.10)); s+=c*g; w+=g; } o=vec4(s/w,1.); }`;
+	for(int i=0;i<int(uPx.w);++i){ d=r*d; float k=sqrt((float(i)+.5)/uPx.w); vec3 c=min(texture(T,u+d*k*uPx.xy).rgb,vec3(14.)); float g=mix(1.,.6+.4*smoothstep(.55,1.,k)+dot(c,vec3(.10)),uPx.z); s+=c*g; w+=g; } o=vec4(s/w,1.); }`;
 
 const LAST = `${HEAD}
 in vec2 q; out vec4 o; uniform sampler2D T,G,F,uNoise; uniform vec4 uOut; uniform vec4 uVeil; uniform vec3 uVeilC; uniform vec4 uGrade;
@@ -128,9 +128,11 @@ export class Scene {
 	target(w, h, inner, type, wrap) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inner, w, h, 0, gl.RGBA, type, null); this.knob(wrap, wrap); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }; }
 	dot(c) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([...c, 255])); this.knob(true); return t; }
 	// Картинку разбирает не главный поток, в видеопамять она уходит по одной за кадр: полоса в это время едет ровно
-	async pic(src, wrap) {
+	// half: картина всё равно не в фокусе, вдвое меньшая выглядит так же и занимает вчетверо меньше памяти
+	async pic(src, wrap, half) {
 		if (globalThis.packed) { src = await globalThis.packed(src); } const gl = this.gl; let i;
 		try { const a = await fetch(src); if (!a.ok) { throw 0; } i = await createImageBitmap(await a.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch { i = new Image(); if (src.startsWith('http')) { i.crossOrigin = 'anonymous'; } i.src = src; await i.decode(); }
+		if (half) { try { const s = await createImageBitmap(i, { resizeWidth: i.width >> 1, resizeHeight: i.height >> 1, resizeQuality: 'medium', colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); i.close?.(); i = s; } catch {} }
 		const mine = this.line, last = (async () => { await mine; await new Promise((r) => setTimeout(r, 0)); })(); this.line = last; await last; if (gl.isContextLost()) { return null; }
 		const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); this.knob(wrap, true); i.close?.(); return t;
 	}
@@ -138,8 +140,8 @@ export class Scene {
 	size(w, h, sill) {
 		if (this.w === w && this.h === h - sill && this.s === sill) { return; }
 		const gl = this.gl; this.canvas.width = w; this.canvas.height = h; this.w = w; this.h = h - sill; this.s = sill;
-		for (const x of [this.hdr, this.soft, ...this.chain || [], ...this.rise || []]) { if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); } }
-		const make = (a, b) => this.target(Math.max(2, a), Math.max(2, b), gl.RGBA16F, gl.HALF_FLOAT); this.hdr = make(w, this.h); this.soft = make(w >> 1, this.h >> 1); this.chain = []; this.rise = [];
+		for (const x of [this.hdr, this.soft, this.even, ...this.chain || [], ...this.rise || []]) { if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); } }
+		const make = (a, b) => this.target(Math.max(2, a), Math.max(2, b), gl.RGBA16F, gl.HALF_FLOAT); this.hdr = make(w, this.h); this.soft = make(w >> 1, this.h >> 1); this.even = make(w >> 1, this.h >> 1); this.chain = []; this.rise = [];
 		for (let i = 1; i <= 6; ++i) { this.chain.push(make(w >> i, this.h >> i)); if (i < 6) { this.rise.push(make(w >> i, this.h >> i)); } }
 	}
 	use(name, set, to, box = [0, 0, 1, 1], port) {
@@ -147,13 +149,14 @@ export class Scene {
 		for (const k in set) { const l = u[k]; if (!l) { continue; } const v = set[k]; if (l[1] === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(l[0], unit++); } else if (typeof v === 'number') { gl.uniform1f(l[0], v); } else { gl[l[1] === gl.FLOAT_VEC2 ? 'uniform2fv' : l[1] === gl.FLOAT_VEC3 ? 'uniform3fv' : 'uniform4fv'](l[0], v); } }
 		gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(...(port || [0, 0, to ? to.w : this.w, to ? to.h : this.h])); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 	}
-	// В видеопамяти только два последних мира, остальные отпускаются
-	load(id, world) {
-		if (!this.worlds.has(id)) { this.worlds.set(id, (async () => { if (world.photo) { return { ...world, tex: await this.pic(world.photo), plans: [] }; } return { ...world, plans: await Promise.all(world.plans.map(async (p) => p.mist ? p : { ...p, tex: await Promise.all(p.pics.map((f) => this.pic(f))) })) }; })()); }
-		const job = this.worlds.get(id); this.worlds.delete(id); this.worlds.set(id, job); while (this.worlds.size > 2) { this.free([...this.worlds.keys()].find((k) => k !== this.hold && k !== id)); } return job; // hold: мир, который сейчас на экране
+	// В видеопамяти все миры, пока окно на виду; лишние (больше четырёх) отпускаются, а пока идёт игра, остаётся только тот, что на экране
+	load(id, world, half) {
+		if (half) { id += ' half'; }
+		if (!this.worlds.has(id)) { this.worlds.set(id, (async () => { if (world.photo) { return { ...world, tex: await this.pic(world.photo, false, half), plans: [] }; } return { ...world, plans: await Promise.all(world.plans.map(async (p) => p.mist ? p : { ...p, tex: await Promise.all(p.pics.map((f) => this.pic(f, false, half))) })) }; })()); }
+		const job = this.worlds.get(id); this.worlds.delete(id); this.worlds.set(id, job); while (this.worlds.size > 4) { this.free([...this.worlds.keys()].find((k) => k !== this.hold && k !== id)); } return job; // hold: мир, который сейчас на экране
 	}
 	async free(id) { const job = this.worlds.get(id); this.worlds.delete(id); const w = await job.catch(() => null); if (w) { for (const t of [w.tex, ...w.plans.flatMap((p) => p.tex || [])]) { if (t) { this.gl.deleteTexture(t); } } } }
-	empty() { for (const id of [...this.worlds.keys()]) { this.free(id); } }
+	empty(but) { for (const id of [...this.worlds.keys()]) { if (id !== but) { this.free(id); } } }
 	// f: { world, day (−.35 ночь … 1 утро), sun: [x, y] градусы, deg: градусов в точке, mid: [x, y] где на экране середина сцены и горизонт, move: сдвиг указателя, orb: размер солнца,
 	//      blur: 0…1 не в фокусе, veil: [сколько тумана, откуда, фаза, плотность], veilc, flash: вспышка света, sill: полоса }   S: точек экрана в точке окна
 	draw(f, S = 1, probe = true) {
@@ -171,8 +174,9 @@ export class Scene {
 		gl.disable(gl.BLEND);
 		let from = this.hdr; for (const c of this.chain) { this.use('down', { T: from.t, uPx: [1 / from.w, 1 / from.h, 60, 0] }, c); from = c; }
 		for (let i = this.rise.length - 1; i >= 0; --i) { const to = this.rise[i]; this.use('up', { T: from.t, uPx: [1 / from.w, 1 / from.h, 1, 0] }, to); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, W.spread ?? .55); gl.blendFunc(gl.ONE_MINUS_CONSTANT_ALPHA, gl.CONSTANT_ALPHA); this.use('up', { T: this.chain[i].t, uPx: [0, 0, 1, 0] }, to); gl.disable(gl.BLEND); from = to; }
-		const blur = f.blur || 0; if (blur > 0) { const r = blur * (W.lens ?? .030); this.use('blur', { T: this.chain[r * this.h > 9 ? 1 : 0].t, uPx: [r * this.h / this.w, r, 1, 0] }, this.soft); }
-		const last = { T: this.hdr.t, G: from.t, F: this.soft.t, uNoise: this.noise.t, uOut: [W.exposure ?? 1, W.bloom ?? .12, Math.min(1, blur * 6), this.w / this.h], uVeil: f.veil || [0, 0, 0, 1], uVeilC: f.veilc || k.mid, uGrade: [W.edge ?? .2, W.rich ?? 1, 0, 0] };
+		const blur = f.blur || 0; if (blur > 0) { const r = blur * (W.lens ?? .030); this.use('blur', { T: this.chain[r * this.h > 9 ? 1 : 0].t, uPx: [r * this.h / this.w, r, 1, 72] }, this.soft); this.use('blur', { T: this.soft.t, uPx: [r * .22 * this.h / this.w, r * .22, 0, 24] }, this.even); }
+		const last = { T: this.hdr.t, G: this.rise[Math.min(3, Math.round(blur * 3))].t, // чем сильнее расфокус, тем шире свечение: резкого в нём не остаётся
+			 F: this.even.t, uNoise: this.noise.t, uOut: [W.exposure ?? 1, W.bloom ?? .12, Math.min(1, blur * 6), this.w / this.h], uVeil: f.veil || [0, 0, 0, 1], uVeilC: f.veilc || k.mid, uGrade: [W.edge ?? .2, W.rich ?? 1, 0, 0] };
 		if (probe) { this.use('last', last, this.probe); gl.readPixels(0, 0, 64, 40, gl.RGBA, gl.UNSIGNED_BYTE, this.seen); }
 		this.use('last', last, null, undefined, [0, this.s, this.w, this.h]);
 		if (f.sill) { const s = f.sill; this.use('sill', { uNor: this.plaster, uSize: [this.w, this.s, S * s.unit, s.top * S * s.unit], uSeg: s.seg.flatMap((g) => [g[0] * S, g[1] * S, g[2], g[3]]), uLitC: s.lit.flat(), uShade: s.shade, uShade2: s.shade2, uRake: [s.lean * S, 0, s.relief, s.grain], uWarm: [s.bounce, ...s.rim] }, null, undefined, [0, 0, this.w, this.s]); }

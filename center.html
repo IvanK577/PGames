@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body class="dim">
-<div id="far" aria-hidden="true" style="background-image:url(data:image/webp;base64,UklGRlYCAABXRUJQVlA4IEoCAADQCwCdASpAACQAPjEUiEKiISEWpbQgAwSygGOTovy07bcAc9gzXsTCe979jZxNvI+ofcmMXjGJucqjli5nvAkPjYd68eBuIGpzf7BR9Si/MYwCkfO/TFm28KNJatSn3RwQY34UKgcAAP77eN0PQNnq+9dQE2lqK3wdsswVyKxXkcSyK2J4m655NjRYXA3gKabunVp/+dvV3lmzkUv+6PdfrKTFYT6sZmXGIEtEPkOmObTvxe4ZhCQ2rP3XdKl3aEV2cxzJD4qmdP2UVaauJyhL/61B0nNcwawmys/L9D3tUa5D9QJuAqwggJr7kxOGhoUsUMas+enk/d+B++E+2eJ0IE9uubN6OzP/lvGKgzE2mvyTt+PjY5ka3BhMSzfKu8cCkgiQ8XHZ4aL8cww1ApDhey8akm92CEhIWS9kWoOBeAQNkrrXArRSt2emAJbF45mULsEYLmMSFz9pTTNInrOPyU7S4XQGBO/ZvovKAgAGu2kg4ZSoAvy+q3f6UeT79m4kRN8G8IWQHt3y1fy3QK0JgXEe8mQRucNBO0D2yZgrQ06EA+O9puch+pKx7yTyghBa2ikKH1gU2zc4hE82+xyOXA9jzfDI1f3e3pOtIftYPL6axFdpxV75/tWgFxFqNxv5VbUVWmCSakR1FzHzmhLeLdMMcK0/E3d/JeMEk64zm77QhgOOq8YnEAAX7ogCbzXA9h+0T5x6/z+VWcbPykPQONPsbBJLCz3i5wnqPTHx4W4ECppf7ajd3qs9xJQIunliPNJvDw6ft4AA)"></div>
+<div id="far" aria-hidden="true" style="background-image:url(data:image/webp;base64,UklGRkgCAABXRUJQVlA4IDwCAABwCwCdASpAACQAPjEWiEKiISEWrmW0IAMEsoBWGcHb4TYs1YEuH2/A5ltq4FWnMh1dZO1dzgi37ksKi3UQYh/QH2uVISm3uDC3vn/Gc4wBPg2H/TiVEyK5ak/pCD+bX+SqynzAAP776lDdjQwF5GjcXBEc/4v2TM5OJ+CanzefT3gDACZ//ggvxT+3eQez90e6/WUrp+q/NWhLgCE5qmmsNC8ukD74VK83dLsk/bWyRZyj4XQ1aD/9ExHPpssTCrWVs/5PXNqEhumsPy+bwwxxVOEbMdQql4AMmHWzvnqvEag1xb+JSURm7oFarR4OE+ser21a3YO9dCguBDT8JZjCw+cMTn8KIUEVIU6ONncgxYHjfvTOChy0qe3Wih//TH4WQuVJzSfy2mFDhKO2/7X9lfWEtX6pv/RlqVO12H7dqaWvHhUUYZa2L46nb6pV0mF3fibure9T4vYQk/BPxu2/8QtV2UVY5surdZYbw2m1zE5ergoyVyxXZDcXuulEjrkuB8VjRMQeJBm9/g8neMsczHkB3jNf3wC4KaTd5UHFX3EL/2rAD4GMRNJsYeKTi5Wch7dpEwi07iZYY4Jb8428ClqtVEa4eBDXb0uxkFdwL9UgavhfGcjbJC3j68ObFZQ/GNxYszrwphJKiK3L4WFiRoagdap3xgwlOHaIHCW+NGwnIDDEWYVMvat1hMpcxz6oHIi4WWLgQJj7mK6cbqHx3RipSuNuCJlkYwo+GjO7xEO7zrh3xa8j4ktgAA==)"></div>
 <canvas id="view" aria-hidden="true"></canvas>
 <div id="air" data-tauri-drag-region></div>
 
@@ -43,7 +43,7 @@
 		<div class="grid">
 			<div class="set wide" data-set="folder"><span class="soft">Папка для игр</span><div class="choice" id="folder"></div></div>
 			<div class="set wide" data-set="limit"><span class="soft">Скорость загрузки</span><div class="choice" id="limit"></div></div>
-			<div class="set" data-set="auto"><span class="soft">Обновлять игры самому</span><div class="choice" id="auto"></div></div>
+			<div class="set" data-set="auto"><span class="soft">Обновлять игры автоматически</span><div class="choice" id="auto"></div></div>
 			<div class="set" data-set="boot"><span class="soft">Открывать вместе с Windows</span><div class="choice" id="boot"></div></div>
 			<div class="set" data-set="onclose"><span class="soft">При закрытии окна</span><div class="choice" id="onclose"></div></div>
 			<div class="set" data-set="ingame"><span class="soft">Во время игры</span><div class="choice" id="ingame"></div></div>
@@ -72,7 +72,7 @@
 </main>
 
 <!-- Первый кадр: слова стоят, пока код ещё в пути -->
-<footer id="sill"><div id="first" aria-hidden="true"><span class="n">Абхазская стратегия<svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></span><span class="f">1,4&nbsp;ГБ</span><span class="a"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Установить</span><span class="o"><b>Линия фронта</b><b>Башни</b><b>Катакомбы</b></span><svg class="s" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></div></footer>
+<footer id="sill"><div id="first" aria-hidden="true"><span class="n">Абхазская стратегия<svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></span><span class="f">1,7&nbsp;ГБ</span><span class="a"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Установить</span><span class="o"><b>Линия фронта</b><b>Башни</b><b>Катакомбы</b></span><svg class="s" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></div></footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

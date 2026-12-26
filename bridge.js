@@ -9,12 +9,12 @@ export const listen = real ? (fn) => tauri.event.listen('view', (e) => fn(e.payl
 export const call = real ? (name, args) => tauri.core.invoke(name, args) : (name, args = {}) => Promise.resolve(show[name]?.(args));
 
 let heard = () => {};
-const LOAD = 1.43e9; // размеры и версия как у настоящей игры
+const LOAD = 1.69e9; // размеры и версия как у настоящей игры
 const RATE = Number(said.get('rate')) || 120e6, game = (o) => ({ about: '', kind: 'files', link: true, state: 'ready', step: 'load', version: '', latest: '', date: '', notes: [], size: 0, load: 0, came: 0, share: 0, speed: 0, left: 0, home: '', fault: '', trouble: '', sound: 0, ...o });
 const v = {
 	center: { version: '1.0.0', away: said.has('away'), checking: false, leaving: said.has('leaving'), installed: 0 },
 	games: [
-		game({ id: 'strategiya', name: 'Абхазская стратегия', short: 'Стратегия', about: 'Стратегия о Второй мировой', state: 'absent', latest: '0.9.0', date: '26 декабря', notes: ['Игра с другом по коду комнаты', 'Новые модели солдат и танков', 'Игра сама находит настройки графики'], size: 1.59e9, load: LOAD, home: 'C:\\Potuzhno Games\\Abkhazskaya Strategiya' }),
+		game({ id: 'strategiya', name: 'Абхазская стратегия', short: 'Стратегия', about: 'Стратегия о Второй мировой', state: 'absent', latest: '0.9.1', date: '26 декабря', notes: ['Новые модели у всех 101 машины', 'Новые расчёты у орудий и миномётов', 'Бой начинается с вида на свою базу'], size: 1.87e9, load: LOAD, home: 'C:\\Potuzhno Games\\Abkhazskaya Strategiya' }),
 		game({ id: 'liniya', name: 'Абхазская линия фронта', short: 'Линия фронта', about: 'Боевая песочница, каждый сам за себя', kind: 'roblox', link: said.has('open'), date: '17 декабря', notes: ['Железная дорога и станции', 'Новая карта'] }),
 		game({ id: 'bashni', name: 'Абхазские башни', short: 'Башни', about: 'Построй свою башню и сломай чужую', kind: 'roblox', link: false }),
 		game({ id: 'katakomby', name: 'Абхазские катакомбы', short: 'Катакомбы', about: 'Подземный бой, каждый сам за себя', kind: 'roblox', link: false }),
@@ -54,4 +54,4 @@ const show = {
 	minimize() {}, maximize() {}, close() {}, reveal() {},
 };
 // Страница с живым окном может показать в нём любое состояние: postMessage({ show: { state: 'work', share: .4 } })
-if (!real) { addEventListener('message', (e) => { const o = e.data?.show; if (o && e.source === parent) { set(own, { step: 'load', share: 0, load: LOAD, latest: '0.9.0', version: o.step === 'check' ? '0.9.0' : '', ...o }); } }); }
+if (!real) { addEventListener('message', (e) => { const o = e.data?.show; if (o && e.source === parent) { set(own, { step: 'load', share: 0, load: LOAD, version: o.step === 'check' ? own.latest : '', ...o }); } }); }

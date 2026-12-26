@@ -18,7 +18,7 @@ const now = () => games[at], soon = (g) => !g.link && !g.version, files = (g) =>
 // Что говорит полоса: слово действия, значок, что рядом, докуда лёг свет, какое время суток -------------------------------------------
 const FULL = .985; // загрузка доводит свет почти до края, последнюю щель закрывает готовая игра
 function face(g) {
-	if (soon(g)) { return { word: 'Скоро', day: .42, light: 0, blur: 1 }; }
+	if (soon(g)) { return { word: 'Скоро', facts: [g.about], day: .42, light: 0, blur: 1 }; } // картина размыта, поэтому что это за игра, сказано словами
 	if (!files(g)) { return g.state === 'play' ? { word: 'Игра запущена', day: 1, light: 1 } : { word: 'Играть', icon: 'play', facts: [g.kind === 'roblox' ? 'Откроется в Roblox' : 'Откроется в браузере'], day: 1, light: 1 }; }
 	const s = g.share, from = g.version ? .72 : .02, day = from + (.93 - from) * s, light = s * FULL;
 	switch (g.state) {
@@ -73,13 +73,15 @@ function measure() {
 	W.fresh = true; loop.ask();
 }
 function shelf() {
-	const ids = games.map((g) => g.id + g.name).join(); if (sill.dataset.ids === ids) { return; } sill.dataset.ids = ids;
+	const ids = games.map((g) => g.id + g.name).join(); if (sill.dataset.ids === ids) { return false; } sill.dataset.ids = ids;
 	const cut = (g) => { const s = g.short || g.name, i = g.name.toLowerCase().lastIndexOf(s.toLowerCase()); return i >= 0 && i + s.length === g.name.length ? [g.name.slice(0, i), s, g.name.slice(i)] : ['', s, s]; };
+	// указатель пришёл на имя игры: её картина уже читается, нажатие не ждёт
 	for (const [i, l] of layers.entries()) {
 		for (const e of $$('.name, .pick', l.e)) { e.remove(); }
-		if (i) { l.names = games.map((g) => { const e = make('span', 'name'), [pre, short, full] = cut(g); e.pre = make('span', 'pre'); if (pre) { const s = make('span'); s.textContent = pre.replace(/\s+$/, '\u00a0'); e.pre.append(s); } e.cap = make('span', 'cap', '<b></b><b></b>'); [e.a, e.b] = e.cap.children; e.a.textContent = short[0]; e.b.textContent = full[0]; e.rest = make('span'); e.rest.textContent = short.slice(1); e.append(e.pre, e.cap, e.rest); l.e.prepend(e); return e; }); } else { l.picks = games.map((g, n) => { const b = make('button', 'pick pad'); b.dataset.game = g.id; b.setAttribute('aria-label', g.name); b.onclick = () => n === at ? tell() : choose(n); return b; }); l.e.prepend(...l.picks); }
+		if (i) { l.names = games.map((g) => { const e = make('span', 'name'), [pre, short, full] = cut(g); e.pre = make('span', 'pre'); if (pre) { const s = make('span'); s.textContent = pre.replace(/\s+$/, '\u00a0'); e.pre.append(s); } e.cap = make('span', 'cap', '<b></b><b></b>'); [e.a, e.b] = e.cap.children; e.a.textContent = short[0]; e.b.textContent = full[0]; e.rest = make('span'); e.rest.textContent = short.slice(1); e.append(e.pre, e.cap, e.rest); l.e.prepend(e); return e; }); } else { l.picks = games.map((g, n) => { const b = make('button', 'pick pad'); b.dataset.game = g.id; b.setAttribute('aria-label', g.name); b.onclick = () => n === at ? tell() : choose(n); b.onpointerenter = () => { clearTimeout(own.near); own.near = setTimeout(() => { if (scene && n !== at) { worldOf(g.id).catch(() => {}); } }, 80); }; b.onpointerleave = () => clearTimeout(own.near); return b; }); l.e.prepend(...l.picks); }
 	}
 	for (const [i, g] of games.entries()) { open[i] ??= loop.move(0); fill[i] ??= loop.move(0); glow[i] ??= loop.move(0); tone[i] = lit(g, face(g)); }
+	return true;
 }
 const tell = () => { if (!more[0].hidden) { show(sheet === 'news' ? '' : 'news'); } };
 
@@ -149,8 +151,9 @@ function frame(t) {
 // Буквы на небе и на тумане белые или тёмные, смотря что читается
 const inks = { top: true, sheet: true };
 function ink(on) {
-	const pick = (key, [lo, mid, hi], e) => { const w = 1.05 / (hi + .05), b = (lo + .05) / .054, m = 1.05 / (mid + .05), n = (mid + .05) / .054, white = inks[key] ? !(b > w && n > m * 1.12) : w > b && m > n * 1.12; if (white !== inks[key] || !e.style.getPropertyValue('--air')) { inks[key] = white; e.style.setProperty('--air', white ? '#ffffff' : '#130d08'); e.style.setProperty('--fog', white ? '#33435f' : '#f1efea'); } };
-	pick('top', scene.light(0, 0, 1, W.head / W.pic), $('#top')); if (on > .3) { pick('sheet', scene.light(.03, .14, .8, .92), $('#sheets')); }
+	const pick = (key, [lo, mid, hi], e) => { const w = 1.05 / (hi + .05), b = (lo + .05) / .051, m = 1.05 / (mid + .05), n = (mid + .05) / .051, white = inks[key] ? !(b > w * .9 && n > m * 1.03) : w > b * .9 && m > n * 1.03; if (white !== inks[key] || !e.style.getPropertyValue('--air')) { inks[key] = white; e.style.setProperty('--air', white ? '#ffffff' : '#060302'); e.style.setProperty('--fog', white ? '#33435f' : '#f1efea'); } };
+	const h = W.head / W.pic, l = scene.light(.03, 0, .16, h), r = scene.light(.80, 0, .99, h); pick('top', [Math.min(l[0], r[0]), (l[1] + r[1]) / 2, Math.max(l[2], r[2])], $('#top')); // меряем там, где стоят слова
+	if (on > .3) { pick('sheet', scene.light(.03, .14, .8, .92), $('#sheets')); }
 }
 
 // Что изменилось -------------------------------------------------------------------------------------------------------------------------------
@@ -178,7 +181,7 @@ function choose(n, still) {
 // Сразу на местах, без движения: первый кадр
 function stand(f) { day.set(own.night ? -.20 : f.day); clear.set(f.light === 1 && !f.split || f.blur ? 1 : 0); blur.set(f.blur ? 1 : 0); for (const [i, x] of games.entries()) { const y = face(x); tone[i] = lit(x, y); fill[i].set(lightOf(y, i)); glow[i].set(i !== at && loads(x) ? 1 : 0); } beam.set(1); cast(f); }
 // То же место без видеокарты: картина не в фокусе, цвет полосы, цвет букв
-function cast(f) { const g = now(), p = WORLDS.PREVIEW[g.id]?.[f.day > .5 ? 1 : 0], k = hour(worldFor(g).day, f.day), far = $('#far'); css.setProperty('--lit', `rgb(${lit(g, f).map((x) => Math.round(x * 255)).join(' ')})`); if (flat()) { const day = f.day > .5; body.style.background = day ? '#e9e6df' : '#2c3a53'; for (const e of [$('#top'), $('#sheets')]) { e.style.setProperty('--air', day ? '#130d08' : '#ffffff'); e.style.setProperty('--fog', day ? '#f1efea' : '#33435f'); } } if (far) { far.style.background = p ? `center / 100% 100% url(${p})` : `linear-gradient(${film(k.zen)}, ${film(k.mid)} 34%, ${film(k.warm)} 50%, ${film(k.hor)} 56%, ${film(k.mid.map((x) => x * .30))} 60%)`; } }
+function cast(f) { const g = now(), p = WORLDS.PREVIEW[g.id]?.[f.day > .5 ? 1 : 0], k = hour(worldFor(g).day, f.day), far = $('#far'); css.setProperty('--lit', `rgb(${lit(g, f).map((x) => Math.round(x * 255)).join(' ')})`); if (flat()) { const day = f.day > .5; body.style.background = day ? '#e9e6df' : '#2c3a53'; for (const e of [$('#top'), $('#sheets')]) { e.style.setProperty('--air', day ? '#060302' : '#ffffff'); e.style.setProperty('--fog', day ? '#f1efea' : '#33435f'); } } if (far) { far.style.background = p ? `center / 100% 100% url(${p})` : `linear-gradient(${film(k.zen)}, ${film(k.mid)} 34%, ${film(k.warm)} 50%, ${film(k.hor)} 56%, ${film(k.mid.map((x) => x * .30))} 60%)`; } }
 async function world(id, still) {
 	const g = now(); own.job = worldOf(id);
 	// солнце садится сразу, а новое место появляется, когда его картины готовы: ночь подождёт
@@ -186,12 +189,20 @@ async function world(id, still) {
 	const w = await own.job; if (now() !== g && now().id !== id) { return; } own.showing = id; want = w; loop.ask();
 	if (still || !place) { stage(w); stand(face(now())); settle(); W.key = Math.random(); } else if (calm.matches || flat()) { stage(w); settle(true); } else if (place === w) { settle(); }
 }
-const stage = (w) => { place = w; if (scene) { scene.hold = own.showing; } else { cast(face(now())); } }, flat = () => body.classList.contains('flat');
+const stage = (w) => { place = w; if (scene) { scene.hold = stock(games.find((g) => g.id === own.showing) || now()); } else { cast(face(now())); } }, flat = () => body.classList.contains('flat');
 const others = {}, worldFor = (g) => WORLDS[g.id] || (others[g.id] ??= WORLDS.other(g.cover));
-async function worldOf(id) { const src = worldFor(games.find((g) => g.id === id)); return scene ? scene.load(id, src) : { ...src, plans: [] }; }
+const stock = (g) => g.id + (soon(g) ? ' half' : '');
+async function worldOf(id) { const g = games.find((x) => x.id === id), src = worldFor(g); return scene ? scene.load(id, src, soon(g)) : { ...src, plans: [] }; }
+// Первая картина на месте: остальные читаются тихо, по одной, чтобы ни одна смена игры не ждала
+async function ahead() { for (const g of games) { await new Promise((r) => setTimeout(r, 700)); if (!scene || document.hidden || games.some((x) => x.state === 'play')) { return; } if (g !== now()) { await worldOf(g.id).catch(() => {}); } } }
 function update(v) {
-	view = v; games = v.games; shelf(); const g = now(); if (!g) { return; } if (flat()) { cast(face(g)); }
+	const id = now()?.id; view = v; games = v.games; if (!games.length) { return; }
+	if (shelf()) { // пришёл другой список игр: имена меряем заново, выбранной остаётся та же игра
+		measure(); const n = Math.max(0, games.findIndex((x) => x.id === id)); if (n !== at || games[n].id !== id) { at = -1; choose(n, true); } for (const [i, b] of layers[0].picks.entries()) { b.setAttribute('aria-current', String(i === at)); }
+	}
+	const g = now(); if (scene && place === want && games.some((x) => x.state === 'play')) { scene.empty(scene.hold); } if (flat()) { cast(face(g)); }
 	for (const x of games) { if (last[x.id] !== undefined && last[x.id] !== x.sound && x === g) { own.sound = 1; setTimeout(() => { own.sound = 0; if (view) { update(view); } }, 2600); } last[x.id] = x.sound; } // проверка, которая ничего не нашла, отвечает словами
+	if (scene && place === want && want && scene.hold !== stock(g) && own.showing === g.id) { own.showing = ''; world(g.id, true); } // игра вышла, пока на неё смотрели: та же картина целиком
 	const f = face(g), turned = own.game === g.id && own.word && own.word !== f.word; own.game = g.id;
 	if (turned && f.word === 'Играть' && fill[at].to < 1 && !calm.matches) {
 		// Лучший миг: свет закрывает последнюю щель, и в этот удар слово встаёт на место, а солнце вспыхивает
@@ -280,7 +291,7 @@ $('#partyes').onclick = async () => { await call('part', { yes: true, games: !!o
 async function paint() { try { scene = await new Scene($('#view')).ready(); scene.pic(WORLDS.stone, true).then((t) => { scene.plaster = t; W.fresh = true; loop.ask(); }, () => {}); } catch { scene = null; body.classList.add('flat'); } measure(); }
 // Пока картины нет, на её месте она же не в фокусе, а полоса держит цвета сама. Видеокарты нет совсем: так и остаётся.
 const cover = () => { if (!$('#far')) { const e = make('div'); e.id = 'far'; $('#view').before(e); } stand(face(now())); body.classList.add('dim'); };
-const uncover = async () => { place = want = null; own.showing = ''; await world(now().id, true); if (scene) { requestAnimationFrame(() => requestAnimationFrame(() => { body.classList.remove('dim'); $('.sheet.now')?.classList.remove('now'); setTimeout(() => { if (!body.classList.contains('dim')) { $('#far')?.remove(); } }, 700); })); } };
+const uncover = async () => { place = want = null; own.showing = ''; await world(now().id, true); if (scene) { requestAnimationFrame(() => requestAnimationFrame(() => { body.classList.remove('dim'); $('.sheet.now')?.classList.remove('now'); setTimeout(() => { if (!body.classList.contains('dim')) { $('#far')?.remove(); ahead(); } }, 700); })); } };
 $('#view').addEventListener('webglcontextlost', (e) => { e.preventDefault(); scene = null; cover(); }); $('#view').addEventListener('webglcontextrestored', async () => { await paint(); uncover(); });
 // Спрятанное окно отпускает видеопамять: она нужна игре. Вернулось, картина наводится на резкость заново.
 document.addEventListener('visibilitychange', () => { clearTimeout(own.rest); if (document.hidden) { own.rest = setTimeout(() => { if (scene && document.hidden) { scene.empty(); place = want = null; own.showing = ''; own.away = true; } }, 5000); } else if (own.away) { own.away = false; cover(); uncover(); } });
